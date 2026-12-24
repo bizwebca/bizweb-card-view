@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="CardView_Display"><value>BizWeb Card View</value></data>
+  <data name="CardView_Desc"><value>Drag and drop card view for any Dataverse table and view, by BizWeb Design.</value></data>
+
+  <data name="Records"><value>Records</value></data>
+
+  <data name="SwimlaneColumn_Display"><value>Swimlane column</value></data>
+  <data name="SwimlaneColumn_Desc"><value>Logical name of the column that determines the lanes. Leave blank to use the status reason (statuscode). The column must be in the view.</value></data>
+
+  <data name="SwimlaneSourceType_Display"><value>Swimlane source type</value></data>
+  <data name="SwimlaneSourceType_Desc"><value>Choose how the swimlane values are resolved.</value></data>
+  <data name="src_choice"><value>Choice (OptionSet)</value></data>
+  <data name="src_status"><value>Status / Status Reason</value></data>
+  <data name="src_lookup"><value>Lookup</value></data>
+  <data name="src_bpf"><value>Business Process Flow stage</value></data>
+  <data name="src_bool"><value>Yes / No</value></data>
+
+  <data name="TitleColumn_Display"><value>Card title column</value></data>
+  <data name="TitleColumn_Desc"><value>Defaults to the primary name column when blank.</value></data>
+  <data name="SubtitleColumn_Display"><value>Card subtitle column</value></data>
+  <data name="SubtitleColumn_Desc"><value>Optional. Up to five column logical names, separated by commas. The first is always visible on the card; the rest appear when the card is expanded. Every column listed must be in the bound view.</value></data>
+  <data name="AccentColorColumn_Display"><value>Card accent color column</value></data>
+  <data name="AccentColorColumn_Desc"><value>Optional. Column with a hex color used as the card accent stripe.</value></data>
+  <data name="SortColumn_Display"><value>Manual sort column</value></data>
+  <data name="SortColumn_Desc"><value>Optional. Column the cards are ordered by within each lane. A Decimal column also enables manual ordering: dragging within a lane writes the new position back. A Date or Text column orders the cards but is never written to, so dragging within a lane is disabled. Must be in the bound view, sorted ascending.</value></data>
+
+  <data name="PageSize_Display"><value>Records to load</value></data>
+  <data name="PageSize_Desc"><value>How many records the board loads at once. Overrides the subgrid's "Rows" setting. Default 100. A "Load more" button appears if the total exceeds this.</value></data>
+
+  <data name="LaneColors_Display"><value>Lane colors</value></data>
+  <data name="LaneColors_Desc"><value>Auto uses the Choice/Status colors from metadata (neutral grey when none is set). Neutral forces every lane to a calm grey regardless of metadata.</value></data>
+  <data name="lc_auto"><value>Auto (use metadata)</value></data>
+  <data name="lc_neutral"><value>Neutral grey</value></data>
+
+  <data name="Density_Display"><value>Density</value></data>
+  <data name="Density_Desc"><value>Card spacing.</value></data>
+  <data name="dens_compact"><value>Compact</value></data>
+  <data name="dens_comfy"><value>Comfortable</value></data>
+
+  <data name="ThemeMode_Display"><value>Theme mode</value></data>
+  <data name="ThemeMode_Desc"><value>auto follows the host app's theme.</value></data>
+  <data name="theme_auto"><value>Auto</value></data>
+  <data name="theme_light"><value>Light</value></data>
+  <data name="theme_dark"><value>Dark</value></data>
+  <data name="CardsCollapsed_Display"><value>Cards start</value></data>
+  <data name="CardsCollapsed_Desc"><value>Whether cards start expanded. The first subtitle column is always visible either way; this controls the ones after it. The chevron on each card, and the Expand all / Collapse all button above the board, override it at any time.</value></data>
+  <data name="cc_collapsed"><value>Collapsed</value></data>
+  <data name="cc_expanded"><value>Expanded</value></data>
+</root>

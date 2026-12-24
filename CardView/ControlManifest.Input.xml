@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest>
+  <control namespace="BizWeb"
+           constructor="CardView"
+           version="1.0.0"
+           display-name-key="CardView_Display"
+           description-key="CardView_Desc"
+           control-type="virtual">
+    <external-service-usage enabled="false"></external-service-usage>
+
+    <!-- Bind to any subgrid / view -->
+    <data-set name="records" display-name-key="Records" cds-data-set-options="displayCommandBar:true;displayViewSelector:true">
+    </data-set>
+
+    <!-- Which column drives the lanes. Blank = statuscode (status reason) -->
+    <property name="swimlaneColumn"
+              display-name-key="SwimlaneColumn_Display"
+              description-key="SwimlaneColumn_Desc"
+              of-type="SingleLine.Text"
+              usage="input"
+              required="false" />
+
+    <!-- Type of the swimlane source: choice | status | lookup | bpfstage | boolean -->
+    <property name="swimlaneSourceType"
+              display-name-key="SwimlaneSourceType_Display"
+              description-key="SwimlaneSourceType_Desc"
+              of-type="Enum"
+              default-value="status"
+              usage="input"
+              required="true">
+      <value name="choice" display-name-key="src_choice" description-key="src_choice">choice</value>
+      <value name="status" display-name-key="src_status" description-key="src_status">status</value>
+      <value name="lookup" display-name-key="src_lookup" description-key="src_lookup">lookup</value>
+      <value name="bpfstage" display-name-key="src_bpf" description-key="src_bpf">bpfstage</value>
+      <value name="boolean" display-name-key="src_bool" description-key="src_bool">boolean</value>
+    </property>
+
+    <!-- Card field bindings -->
+    <property name="titleColumn"
+              display-name-key="TitleColumn_Display"
+              description-key="TitleColumn_Desc"
+              of-type="SingleLine.Text"
+              usage="input"
+              required="false" />
+    <property name="subtitleColumn"
+              display-name-key="SubtitleColumn_Display"
+              description-key="SubtitleColumn_Desc"
+              of-type="SingleLine.Text"
+              usage="input"
+              required="false" />
+    <property name="accentColorColumn"
+              display-name-key="AccentColorColumn_Display"
+              description-key="AccentColorColumn_Desc"
+              of-type="SingleLine.Text"
+              usage="input"
+              required="false" />
+
+    <!-- Optional column the cards are ordered by within a lane. Decimal = manual ordering by
+         drag and drop; Date or Text = ordered, never written to. -->
+    <property name="sortColumn"
+              display-name-key="SortColumn_Display"
+              description-key="SortColumn_Desc"
+              of-type="SingleLine.Text"
+              usage="input"
+              required="false" />
+
+    <!-- Override the subgrid's "Rows" setting - it's usually 4-10 which is useless
+         for a board overview. We tell the dataset to load up to pageSize records
+         in one go. When the total is larger, a "Load more" button appears. -->
+    <property name="pageSize"
+              display-name-key="PageSize_Display"
+              description-key="PageSize_Desc"
+              of-type="Whole.None"
+              default-value="100"
+              usage="input"
+              required="false" />
+
+    <!-- Lane colouring: auto = use Choice/Status metadata colours (neutral grey when
+         none set); neutral = force every lane to the neutral grey regardless of metadata. -->
+    <property name="laneColors"
+              display-name-key="LaneColors_Display"
+              description-key="LaneColors_Desc"
+              of-type="Enum"
+              default-value="auto"
+              usage="input"
+              required="false">
+      <value name="auto" display-name-key="lc_auto" description-key="lc_auto">auto</value>
+      <value name="neutral" display-name-key="lc_neutral" description-key="lc_neutral">neutral</value>
+    </property>
+
+    <!-- Visual options -->
+    <property name="density"
+              display-name-key="Density_Display"
+              description-key="Density_Desc"
+              of-type="Enum"
+              default-value="comfortable"
+              usage="input"
+              required="false">
+      <value name="compact" display-name-key="dens_compact" description-key="dens_compact">compact</value>
+      <value name="comfortable" display-name-key="dens_comfy" description-key="dens_comfy">comfortable</value>
+    </property>
+
+    <property name="themeMode"
+              display-name-key="ThemeMode_Display"
+              description-key="ThemeMode_Desc"
+              of-type="Enum"
+              default-value="auto"
+              usage="input"
+              required="false">
+      <value name="auto" display-name-key="theme_auto" description-key="theme_auto">auto</value>
+      <value name="light" display-name-key="theme_light" description-key="theme_light">light</value>
+      <value name="dark" display-name-key="theme_dark" description-key="theme_dark">dark</value>
+    </property>
+
+    <property name="cardsCollapsed"
+              display-name-key="CardsCollapsed_Display"
+              description-key="CardsCollapsed_Desc"
+              of-type="Enum"
+              default-value="collapsed"
+              usage="input"
+              required="false">
+      <value name="collapsed" display-name-key="cc_collapsed" description-key="cc_collapsed">collapsed</value>
+      <value name="expanded" display-name-key="cc_expanded" description-key="cc_expanded">expanded</value>
+    </property>
+
+    <resources>
+      <code path="index.ts" order="1" />
+      <platform-library name="React" version="16.14.0" />
+      <platform-library name="Fluent" version="9.46.2" />
+      <css path="css/CardView.css" order="1" />
+      <resx path="strings/CardView.1033.resx" version="1.0.0" />
+    </resources>
+
+    <feature-usage>
+      <uses-feature name="WebAPI" required="true" />
+      <uses-feature name="Utility" required="true" />
+    </feature-usage>
+  </control>
+</manifest>

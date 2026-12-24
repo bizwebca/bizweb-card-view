@@ -1,0 +1,600 @@
+/*! BizWeb Card View, BizWeb Design (https://www.bizweb.ca)
+
+MIT License
+
+Copyright (c) 2026 Jeroen Jonckheer
+Copyright (c) 2026 Hassan Kazemi, BizWeb Design Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+.bwd-board,
+.bwd-board-loading,
+.bwd-board-message,
+.bwd-board-error {
+  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--colorNeutralForeground1, #1f2937);
+}
+
+.bwd-board-loading,
+.bwd-board-message {
+  padding: 32px;
+  opacity: 0.7;
+}
+.bwd-board-error {
+  padding: 16px;
+  border-left: 4px solid #ef4444;
+  background: rgba(239, 68, 68, 0.06);
+}
+
+/* ---- Board layout ---- */
+
+.bwd-board {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bwd-board__lanes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 1fr);
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+}
+
+.bwd-board__lanes {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+.bwd-board__lanes::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+.bwd-board__lanes::-webkit-scrollbar-track {
+  background: transparent;
+}
+.bwd-board__lanes::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  min-height: 32px;
+  min-width: 32px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.bwd-board__lanes::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.35);
+  background-clip: padding-box;
+}
+.bwd-board__lanes::-webkit-scrollbar-thumb:active {
+  background: rgba(0, 0, 0, 0.5);
+  background-clip: padding-box;
+}
+
+/* ---- Swimlane ---- */
+
+.bwd-lane {
+  /* Confines .bwd-lane__header's z-index to this lane. Without it the header
+     competes in the page's root stacking context and paints over app overlays
+     such as the centre dialog. */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  scroll-snap-align: start;
+  overflow: hidden;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 320ms ease;
+}
+
+.bwd-lane--collapsed {
+  grid-row: span 1;
+}
+
+.bwd-lane--collapsed .bwd-lane__body {
+  display: none;
+}
+
+.bwd-lane__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  user-select: none;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+  /* 3D raised bar: bright top highlight (light from above), soft inner bottom
+     shadow (the bar curves away), and an outer drop shadow so it sits ON the lane. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.22),
+    0 3px 5px rgba(0, 0, 0, 0.18);
+  /* text-shadow is set inline (depends on text colour: emboss vs engrave) */
+}
+
+/* Glossy sheen: light at the top fading out, plus a faint darkening at the very
+   bottom - together they read as a curved, glassy 3D surface. */
+.bwd-lane__header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(0, 0, 0, 0) 60%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  pointer-events: none;
+}
+
+.bwd-lane__chev {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+  transition: transform 220ms ease;
+}
+
+.bwd-lane__label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bwd-lane__count {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(6px);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bwd-lane__count--over {
+  background: rgba(239, 68, 68, 0.85);
+  color: #fff;
+  animation: bwd-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes bwd-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.bwd-lane__body {
+  flex: 1;
+  /* clip beats hidden: it also disallows programmatic scroll, so a transform on
+     a descendant (briefly applied by @dnd-kit before DragOverlay engages) can't
+     push the body into a scrollable state. */
+  overflow-x: clip;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 60px;
+  min-width: 0;
+  /* contain: layout isolates child transforms from affecting our overflow rect. */
+  contain: layout;
+}
+
+.bwd-lane__body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+}
+.bwd-lane__body::-webkit-scrollbar {
+  width: 8px;
+}
+.bwd-lane__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.bwd-lane__body::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 8px;
+  min-height: 28px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.bwd-lane__body::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.32);
+  background-clip: padding-box;
+}
+.bwd-lane__body::-webkit-scrollbar-thumb:active {
+  background: rgba(0, 0, 0, 0.48);
+  background-clip: padding-box;
+}
+
+.bwd-lane__empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  opacity: 0.45;
+  border: 2px dashed rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  padding: 16px;
+  min-height: 80px;
+  transition: all 220ms ease;
+}
+
+.bwd-lane--dropable .bwd-lane__empty {
+  opacity: 0.8;
+  transform: scale(1.02);
+}
+
+.bwd-lane--over .bwd-lane__empty {
+  border-color: currentColor;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* ---- Card ----
+   IMPORTANT: the outer .bwd-card-wrap is the element @dnd-kit transforms (translate3d
+   following the pointer). Anything that affects layout/transform on the WRAP can mess up
+   the drag math. Visual lift (scale/rotate/shadow) lives on the inner .bwd-card only.
+   ---- */
+
+.bwd-card-wrap {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  /* keep transforms on the wrap from contributing to ancestor scroll overflow */
+  contain: layout;
+}
+
+.bwd-card-wrap .bwd-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.bwd-card__title,
+.bwd-card__subtitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.bwd-card {
+  position: relative;
+  background: var(--colorNeutralBackground1, #ffffff);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 10px 12px 10px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  transition: box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 180ms ease;
+  transform-origin: center;
+  will-change: transform, box-shadow;
+}
+
+.bwd-card-wrap:hover .bwd-card {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+/* The clone rendered inside DragOverlay - gets the full "picked up" treatment. */
+.bwd-card--overlay {
+  transform: scale(1.04) rotate(-1.5deg);
+  filter: saturate(1.05) brightness(1.02);
+  box-shadow: 0 28px 56px -14px rgba(0, 0, 0, 0.4),
+    0 10px 20px -6px rgba(0, 0, 0, 0.22) !important;
+  border-color: rgba(0, 0, 0, 0.08);
+  cursor: grabbing;
+}
+
+.bwd-card--readonly {
+  opacity: 0.7;
+}
+
+.bwd-card--selected {
+  outline: 2px solid var(--colorBrandStroke1, #5b21b6);
+  outline-offset: 1px;
+}
+
+.bwd-card__accent {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--colorBrandBackground, #5b21b6);
+  transition: box-shadow 320ms ease;
+}
+
+.bwd-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bwd-card__title {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--colorNeutralForeground1, #1f2937);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bwd-card__subtitle {
+  font-size: 12px;
+  color: var(--colorNeutralForeground2, #6b7280);
+}
+
+.bwd-card__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+
+.bwd-card__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.bwd-card__field-label {
+  color: var(--colorNeutralForeground3, #9ca3af);
+}
+
+.bwd-card__footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.bwd-card__chip {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.bwd-card__lock {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 11px;
+  opacity: 0.5;
+}
+
+/* ---- Footer (load more + counts) ---- */
+
+.bwd-board__footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--colorNeutralForeground3, #6b7280);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.015);
+  border-radius: 0 0 8px 8px;
+}
+
+.bwd-board__count {
+  flex: 1;
+}
+
+/* ---- Density ---- */
+.bwd-board--compact .bwd-card {
+  padding: 6px 10px 6px 14px;
+}
+.bwd-board--compact .bwd-card__title {
+  font-size: 13px;
+}
+.bwd-board--compact .bwd-lane__body {
+  gap: 6px;
+  padding: 8px;
+}
+
+/* ---- Global drag state ---- */
+body.bwd-board-dragging {
+  cursor: grabbing !important;
+}
+body.bwd-board-dragging .bwd-card:not(.bwd-card--dragging) {
+  filter: saturate(0.9);
+}
+
+/* ---- DragOverlay-specific niceties ---- */
+.bwd-card.bwd-card--overlay {
+  pointer-events: none;
+}
+
+/* ---- Dark mode tuning via Fluent tokens ---- */
+.bwd-board [data-theme="dark"] .bwd-lane {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---- Inline setup warning ---- */
+.bwd-board__warn-banner {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid #f59e0b;
+  color: #92400e;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+/* ---- Inline error banner ---- */
+.bwd-board__error-banner {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  background: rgba(239, 68, 68, 0.08);
+  border-left: 3px solid #ef4444;
+  color: #991b1b;
+  font-size: 13px;
+  border-radius: 6px;
+  animation: bwd-banner-in 220ms cubic-bezier(.2,.8,.2,1);
+}
+@keyframes bwd-banner-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Subtle entry animation for cards ---- */
+@keyframes bwd-card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.bwd-lane__body > .bwd-card {
+  animation: bwd-card-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ---- board toolbar ---- */
+.bwd-board__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px 8px 4px;
+  flex: 0 0 auto;
+}
+
+/* ---- collapsible cards and stacked subtitles ---- */
+.bwd-card__titlerow {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.bwd-card__titlerow .bwd-card__title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bwd-card__toggle {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin: -4px -4px 0 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+  font-size: 19px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bwd-card__toggle:hover { opacity: 1; background: rgba(127, 127, 127, 0.16); }
+.bwd-card__toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; opacity: 1; }
+.bwd-card__title--action {
+  cursor: pointer;
+  border-radius: 4px;
+}
+.bwd-card__title--action:hover { text-decoration: underline; }
+.bwd-card__title--action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.bwd-board__expandall {
+  min-height: 36px;
+  padding-left: 16px;
+  padding-right: 16px;
+  font-size: 14px;
+}
+.bwd-card__subtitles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+.bwd-card__subtitles .bwd-card__subtitle {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Lookup links ---- */
+.bwd-lookup.bwd-lookup {
+  font-size: inherit;
+  text-align: left;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Hover card: every visible column of the view ---- */
+.bwd-hovercard.bwd-hovercard {
+  max-width: 340px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+.bwd-hovercard__list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bwd-hovercard__row dt {
+  font-size: 11px;
+  color: var(--colorNeutralForeground3, #616161);
+}
+.bwd-hovercard__row dd {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Credit line ---- */
+.bwd-board__credit {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--colorNeutralForeground3, #616161);
+}
+.bwd-board__credit a {
+  font-size: inherit;
+}

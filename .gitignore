@@ -1,0 +1,11 @@
+node_modules/
+out/
+obj/
+bin/
+generated/
+release/
+*.zip
+*.log
+.vs/
+.vscode/
+.env*
