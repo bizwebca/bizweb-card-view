@@ -1,6 +1,6 @@
 {
   "name": "bizweb-card-view",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Card view PCF control for Dynamics 365 / Dataverse, by BizWeb Design.",
   "private": true,
   "scripts": {

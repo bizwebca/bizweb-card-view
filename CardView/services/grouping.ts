@@ -26,6 +26,40 @@ function toLaneKey(raw: any): string {
   return cleanId(raw.id?.guid ?? raw.id ?? raw.value ?? raw);
 }
 
+/** A value this board saved, kept until the host delivers something newer than `was`. */
+export interface SavedValue {
+  was: any;
+  raw: any;
+  formatted: string | null;
+}
+/** Record id, then column name. */
+export type SavedValues = Record<string, Record<string, SavedValue>>;
+
+/** Keep only the saved values the dataset has not caught up with. */
+export function pruneSaved(dataset: DatasetLike, saved: SavedValues): SavedValues {
+  const next: SavedValues = {};
+  Object.entries(saved).forEach(([id, cols]) => {
+    const rec = dataset.records[id];
+    if (!rec) return;
+    const stale = Object.entries(cols).filter(([col, s]) => toLaneKey(rec.getValue(col)) === toLaneKey(s.was));
+    if (stale.length > 0) next[id] = Object.fromEntries(stale);
+  });
+  return next;
+}
+
+/** The dataset as it is in Dataverse after this board's own saves. */
+export function withSaved(dataset: DatasetLike, saved: SavedValues): DatasetLike {
+  const records = { ...dataset.records };
+  Object.entries(pruneSaved(dataset, saved)).forEach(([id, cols]) => {
+    const rec = dataset.records[id];
+    records[id] = {
+      getValue: (col) => (cols[col] ? cols[col].raw : rec.getValue(col)),
+      getFormattedValue: (col) => (cols[col] ? cols[col].formatted : rec.getFormattedValue(col)),
+    };
+  });
+  return { sortedRecordIds: dataset.sortedRecordIds, columns: dataset.columns, records };
+}
+
 /** Every visible view column of one record, in view order, for the hover card. */
 export function buildDetails(dataset: DatasetLike, id: string): CardDetail[] {
   const rec = dataset.records[id];

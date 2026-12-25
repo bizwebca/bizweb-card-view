@@ -2,7 +2,7 @@
 <manifest>
   <control namespace="BizWeb"
            constructor="CardView"
-           version="1.0.0"
+           version="1.0.1"
            display-name-key="CardView_Display"
            description-key="CardView_Desc"
            control-type="virtual">

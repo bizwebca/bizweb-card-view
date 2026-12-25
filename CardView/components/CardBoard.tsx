@@ -23,7 +23,7 @@ import { HoverCard, type HoverCardHandle } from "./HoverCard";
 import { Credit } from "./Credit";
 import { CardVisual } from "./Card";
 import type { DataverseService } from "../services/DataverseService";
-import { buildCards, groupByLane } from "../services/grouping";
+import { buildCards, groupByLane, pruneSaved, withSaved, type SavedValue, type SavedValues } from "../services/grouping";
 import { computeDropUpdates } from "../services/sorting";
 
 // Flip to true for verbose drag/paging diagnostics in the browser console.
@@ -129,7 +129,11 @@ export const CardBoard: React.FC<CardBoardProps> = ({ context, config, dataverse
   const [expandAll, setExpandAll] = React.useState({ open: !config.cardsCollapsed });
   const hasExpandableCards = config.cardLayout.filter((f) => f.slot === "subtitle").length > 1;
 
-  const baseCards = React.useMemo(() => buildCards(dataset, config), [dataset, config]);
+  // The host does not re-read a record after we save it, so remember what we saved.
+  const [saved, setSaved] = React.useState<SavedValues>({});
+  React.useEffect(() => setSaved((s) => (Object.keys(s).length > 0 ? pruneSaved(dataset, s) : s)), [dataset]);
+  const current = React.useMemo(() => withSaved(dataset, saved), [dataset, saved]);
+  const baseCards = React.useMemo(() => buildCards(current, config), [current, config]);
 
   // Optimistic moves: card.id → { laneKey, sortValue? } override.
   interface OptimisticEntry { laneKey: string; sortValue?: number }
@@ -160,6 +164,7 @@ export const CardBoard: React.FC<CardBoardProps> = ({ context, config, dataverse
         if (!closed) return null;
         // The record may have been edited in the dialog, so stop overriding it locally.
         setOptimistic(({ [card.id]: _edited, ...rest }) => rest);
+        setSaved(({ [card.id]: _edited, ...rest }) => rest);
         datasetRef.current.refresh();
         return null;
       });
@@ -358,6 +363,7 @@ export const CardBoard: React.FC<CardBoardProps> = ({ context, config, dataverse
     );
 
     // Apply optimistic for every renumbered card.
+    const applied: Record<string, OptimisticEntry> = {};
     setOptimistic((s) => {
       const next = { ...s };
       updates.forEach((u) => {
@@ -365,20 +371,59 @@ export const CardBoard: React.FC<CardBoardProps> = ({ context, config, dataverse
           u.isMover
             ? String(lane.value)
             : next[u.id]?.laneKey ?? cards.find((c) => c.id === u.id)?.laneKey ?? targetLaneKey;
-        next[u.id] = { laneKey: existingLane, sortValue: u.sortValue };
+        next[u.id] = applied[u.id] = { laneKey: existingLane, sortValue: u.sortValue };
       });
       return next;
     });
+    // Leaves an override alone if a newer drag of the same card replaced it.
+    const clearApplied = (ids: string[]) =>
+      setOptimistic((s) => {
+        const copy = { ...s };
+        ids.forEach((id) => {
+          if (copy[id] === applied[id]) delete copy[id];
+        });
+        return copy;
+      });
+    const markSaved = (u: { id: string; sortValue?: number; isMover: boolean }) => {
+      const rec = datasetRef.current.records[u.id];
+      if (rec) {
+        const cols: Record<string, SavedValue> = {};
+        const add = (col: string, raw: any, formatted: string | null) => {
+          // Some hosts throw when asked for a column the view does not have.
+          if (!datasetRef.current.columns.some((c) => c.name === col)) return;
+          cols[col] = { was: rec.getValue(col), raw, formatted };
+        };
+        if (u.isMover) {
+          const old = card.laneRawValue as any;
+          const raw =
+            config.swimlaneSourceType === "lookup"
+              ? { id: { guid: lane.value }, etn: (Array.isArray(old) ? old[0] : old)?.etn, name: lane.label }
+              : lane.value;
+          add(config.swimlaneColumn, raw, lane.label);
+          // The new status label is not known here, so show it blank instead of out of date.
+          if (config.swimlaneColumn === "statuscode") add("statecode", null, null);
+          if (cols.statecode && Number(cols.statecode.was) === lane.state) {
+            cols.statecode.raw = cols.statecode.was;
+            cols.statecode.formatted = rec.getFormattedValue("statecode");
+          }
+        }
+        if (canReorder && config.sortColumn && typeof u.sortValue === "number") {
+          add(config.sortColumn, u.sortValue, String(u.sortValue));
+        }
+        setSaved((s) => ({ ...s, [u.id]: { ...s[u.id], ...cols } }));
+      }
+      clearApplied([u.id]);
+    };
 
     try {
       await Promise.all(
-        updates.map((u) => {
+        updates.map(async (u) => {
           const payload: Record<string, any> = {};
           if (u.isMover) {
             // Lane change for the dragged card.
             if (config.swimlaneSourceType === "lookup") {
               // delegate to moveCard so it handles @odata.bind
-              return dataverse.moveCard(
+              await dataverse.moveCard(
                 config.entityName,
                 u.id,
                 config.swimlaneColumn,
@@ -387,6 +432,8 @@ export const CardBoard: React.FC<CardBoardProps> = ({ context, config, dataverse
                 canReorder ? config.sortColumn : undefined,
                 u.sortValue,
               );
+              markSaved(u);
+              return;
             }
             payload[config.swimlaneColumn] = lane.value;
             // A status reason is only valid together with its own status.
@@ -397,22 +444,17 @@ export const CardBoard: React.FC<CardBoardProps> = ({ context, config, dataverse
           if (canReorder && config.sortColumn && typeof u.sortValue === "number") {
             payload[config.sortColumn] = u.sortValue;
           }
-          return dataverse.updateRecord(config.entityName, u.id, payload);
+          await dataverse.updateRecord(config.entityName, u.id, payload);
+          markSaved(u);
         }),
       );
       dbg(`[BizWeb Card View] backend update OK for ${card.id}`);
       onChange();
-      // No explicit dataset.refresh - it races with subsequent drags and can re-deliver
-      // stale records that overwrite the optimistic state. Dynamics will re-fetch on
-      // its own (form save, navigation, periodic). The optimistic override stays in
-      // local state until baseCards matches it (cleanup useEffect).
+      // No explicit dataset.refresh - it races with subsequent drags and can drop pages
+      // added by "Load more". `saved` covers the gap until Dynamics re-fetches on its own.
     } catch (err) {
       console.error("[BizWeb Card View] move failed", err);
-      setOptimistic((s) => {
-        const copy = { ...s };
-        updates.forEach((u) => delete copy[u.id]);
-        return copy;
-      });
+      clearApplied(updates.map((u) => u.id));
       showError(`Move failed: ${String((err as Error)?.message ?? err)}`);
     }
   };
@@ -572,7 +614,7 @@ export const CardBoard: React.FC<CardBoardProps> = ({ context, config, dataverse
         document.body,
       ),
     ),
-    React.createElement(HoverCard, { ref: hoverRef, dataset, onOpenLookup: actions.openLookup }),
+    React.createElement(HoverCard, { ref: hoverRef, dataset: current, onOpenLookup: actions.openLookup }),
     React.createElement(Credit),
   );
 };

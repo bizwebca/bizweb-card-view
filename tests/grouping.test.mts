@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCards, buildDetails, groupByLane, parseLookup } from "../CardView/services/grouping.ts";
+import { buildCards, buildDetails, groupByLane, parseLookup, pruneSaved, withSaved } from "../CardView/services/grouping.ts";
 import { resolveSortKind } from "../CardView/services/sorting.ts";
 import type { BoardConfig } from "../CardView/services/types.ts";
 
@@ -83,4 +83,16 @@ test("only numeric sort columns allow manual ordering", () => {
     { name: "t", dataType: "SingleLine.Text" },
   ];
   assert.deepEqual(["n", "d", "t", undefined].map((c) => resolveSortKind(cols, c)), ["number", "date", "text", "none"]);
+});
+
+test("saved values replace old data until the host delivers something newer", () => {
+  const cols = [{ name: "statuscode", displayName: "Status Reason", order: 0 }];
+  const saved = { r0: { statuscode: { was: 1, raw: 6, formatted: "Canceled" } } };
+  const old = withSaved(dataset([{ statuscode: 1 }], cols), saved);
+  assert.equal(buildCards(old, config({}))[0].laneKey, "6");
+  assert.equal(buildDetails(old, "r0")[0].value, "Canceled");
+
+  assert.equal(buildCards(withSaved(dataset([{ statuscode: 2 }], cols), saved), config({}))[0].laneKey, "2");
+  assert.deepEqual(pruneSaved(dataset([{ statuscode: 2 }]), saved), {});
+  assert.deepEqual(pruneSaved(dataset([]), saved), {});
 });
